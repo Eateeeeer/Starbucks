@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starbucks QR Scanner - 星巴克二維碼批量識別工具</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 頂部標題欄 -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <circle cx="18" cy="18" r="17" fill="#00704A" stroke="#D4E9E2" stroke-width="2" />
+            <rect x="9" y="9" width="7" height="7" rx="1.2" fill="#FFFFFF" />
+            <rect x="11" y="11" width="3" height="3" fill="#00704A" />
+            <rect x="20" y="9" width="7" height="7" rx="1.2" fill="#FFFFFF" />
+            <rect x="22" y="11" width="3" height="3" fill="#00704A" />
+            <rect x="9" y="20" width="7" height="7" rx="1.2" fill="#FFFFFF" />
+            <rect x="11" y="22" width="3" height="3" fill="#00704A" />
+            <rect x="20" y="20" width="3" height="3" fill="#FFFFFF" />
+            <rect x="24" y="20" width="3" height="3" fill="#FFFFFF" />
+            <rect x="20" y="24" width="7" height="3" fill="#FFFFFF" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Starbucks QR Scanner</h1>
+          <p class="subtitle">本地批量識別工具 · 全程離線處理，嚴格按輸入順序匯總</p>
+        </div>
+      </div>
+      <div class="header-badge">
+        <span class="dot"></span>
+        <span>純本地離線運行</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 圖片輸入區 -->
+    <section class="card upload-section" aria-label="圖片輸入區">
+      <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="點擊選擇圖片、拖拽圖片到此處，或直接按 Ctrl+V 粘貼圖片">
+        <div class="drop-zone-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
+            <rect x="6" y="10" width="36" height="28" rx="4" stroke="currentColor" stroke-width="2.5" />
+            <circle cx="17" cy="20" r="3" fill="currentColor" />
+            <path d="M10 34L19 25L25 31L31 24L38 34" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="drop-zone-content">
+          <h2>按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 連續粘貼圖片，或拖拽 / 批量選擇上傳</h2>
+          <p>支持多次連續粘貼，新圖片會自動追加至列表末尾；每張圖片獨立識別一個星巴克二維碼（以 <code>7310</code> 開頭）</p>
+        </div>
+        <div class="drop-zone-actions">
+          <button type="button" id="selectFilesBtn" class="btn btn-primary">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" />
+            </svg>
+            選擇多張圖片
+          </button>
+          <button type="button" id="pasteBtn" class="btn btn-secondary">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M8 2a2 2 0 00-2 2H5a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V6a2 2 0 00-2-2h-1a2 2 0 00-2-2H8zm0 2h4v1H8V4z" />
+            </svg>
+            從剪貼板粘貼
+          </button>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden />
+      </div>
+    </section>
+
+    <!-- 識別進度與全局操作區 -->
+    <section class="card control-section" aria-label="識別進度與操作區">
+      <div class="progress-header">
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">總數</span>
+            <strong id="statTotal" class="stat-value">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">已處理</span>
+            <strong id="statProcessed" class="stat-value">0</strong>
+          </div>
+          <div class="stat-item stat-success">
+            <span class="stat-label">成功</span>
+            <strong id="statSuccess" class="stat-value">0</strong>
+          </div>
+          <div class="stat-item stat-failed">
+            <span class="stat-label">失敗</span>
+            <strong id="statFailed" class="stat-value">0</strong>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" id="startBtn" class="btn btn-primary" disabled>
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M5 3.8a1 1 0 011.5-.86l9.5 6.2a1 1 0 010 1.72l-9.5 6.2A1 1 0 015 16.2V3.8z" />
+            </svg>
+            <span id="startBtnText">開始識別</span>
+          </button>
+          <button type="button" id="retryBtn" class="btn btn-secondary" disabled>
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.1A7 7 0 1117 10a1 1 0 11-2 0 5 5 0 10-8.6 3.5.999.999 0 01-1.4 1.4A7 7 0 014 6.4V9a1 1 0 11-2 0V3a1 1 0 011-1h1z" clip-rule="evenodd" />
+            </svg>
+            重新識別
+          </button>
+          <button type="button" id="copyAllTopBtn" class="btn btn-accent" disabled>
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M8 2a2 2 0 00-2 2v1H5a2 2 0 00-2 2v9a2 2 0 002 2h7a2 2 0 002-2v-1h1a2 2 0 002-2V6.414a2 2 0 00-.586-1.414l-2.414-2.414A2 2 0 0012.586 2H8zm0 2h4.586L15 6.414V13H8V4zM5 7h1v6a2 2 0 002 2h4v1H5V7z" />
+            </svg>
+            複製全部
+          </button>
+          <button type="button" id="clearAllBtn" class="btn btn-danger-outline" disabled>
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+            </svg>
+            清空全部
+          </button>
+        </div>
+      </div>
+
+      <div class="progress-track-wrap">
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="progress-percent" id="progressPercent">0%</span>
+      </div>
+    </section>
+
+    <!-- 雙欄主工作區：圖片列表 & 識別結果 -->
+    <div class="workspace-grid">
+      <!-- 圖片列表 -->
+      <section class="card panel" aria-label="圖片列表">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>圖片列表</h2>
+            <span class="count-pill" id="imageListCount">0 張</span>
+          </div>
+          <span class="panel-hint">嚴格按輸入順序排列</span>
+        </div>
+        <div id="imageList" class="list-container">
+          <div class="empty-state">
+            <p>尚未添加任何圖片</p>
+            <span>按 Ctrl+V 粘貼截圖，或點擊上方按鈕批量選擇圖片</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 識別結果 -->
+      <section class="card panel results-panel" aria-label="識別結果">
+        <div class="panel-header results-header">
+          <div class="panel-title-group">
+            <h2>識別結果</h2>
+            <span class="count-pill count-pill-success" id="resultListCount">0 條</span>
+          </div>
+          <button type="button" id="copyAllBtn" class="btn btn-copy-all" disabled>
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M8 2a2 2 0 00-2 2v1H5a2 2 0 00-2 2v9a2 2 0 002 2h7a2 2 0 002-2v-1h1a2 2 0 002-2V6.414a2 2 0 00-.586-1.414l-2.414-2.414A2 2 0 0012.586 2H8zm0 2h4.586L15 6.414V13H8V4zM5 7h1v6a2 2 0 002 2h4v1H5V7z" />
+            </svg>
+            複製全部
+          </button>
+        </div>
+        <div class="results-note">
+          每條成功代碼獨立成行，保留重複項，點擊「複製全部」一鍵導出純代碼文本。
+        </div>
+        <div id="resultList" class="list-container">
+          <div class="empty-state">
+            <p>暫無識別成功的代碼</p>
+            <span>添加圖片並點擊「開始識別」後，結果會按順序顯示在此處</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 圖片預覽彈窗 -->
+  <div id="previewModal" class="modal" hidden role="dialog" aria-modal="true" aria-label="圖片預覽">
+    <div class="modal-backdrop" id="previewBackdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span id="previewTitle" class="modal-title">圖片預覽</span>
+        <button type="button" id="previewCloseBtn" class="btn-icon" aria-label="關閉預覽">&times;</button>
+      </div>
+      <div class="modal-body">
+        <img id="previewImg" src="" alt="預覽圖片" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- 本地離線二維碼識別庫 -->
+  <script src="lib/jsQR.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
